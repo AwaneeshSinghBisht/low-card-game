@@ -1,0 +1,2098 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>The Low Card Game - Multiplayer</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #0f0c29 0%, #302b63 50%, #24243e 100%);
+            min-height: 100vh;
+            color: #fff;
+            overflow-x: hidden;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes slideIn {
+            from { transform: translateX(-100%); }
+            to { transform: translateX(0); }
+        }
+
+        @keyframes bounce {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+
+        @keyframes glow {
+            0%, 100% { box-shadow: 0 0 5px #FFD700, 0 0 10px #FFD700; }
+            50% { box-shadow: 0 0 20px #FFD700, 0 0 30px #FFD700; }
+        }
+
+        @keyframes cardDeal {
+            from { 
+                opacity: 0; 
+                transform: translateY(-100px) rotate(180deg);
+            }
+            to { 
+                opacity: 1; 
+                transform: translateY(0) rotate(0deg);
+            }
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+
+        .particles {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        .particle {
+            position: absolute;
+            width: 4px;
+            height: 4px;
+            background: rgba(255, 255, 255, 0.5);
+            border-radius: 50%;
+            animation: float 15s infinite;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0) translateX(0); }
+            50% { transform: translateY(-100px) translateX(50px); }
+        }
+
+        .container {
+            width: 95%;
+            max-width: 1600px;
+            margin: 20px auto;
+            position: relative;
+            z-index: 2;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+            animation: fadeIn 1s ease-out;
+        }
+
+        .header h1 {
+            font-size: 3em;
+            margin-bottom: 10px;
+            text-shadow: 0 0 20px rgba(255, 215, 0, 0.5);
+            background: linear-gradient(45deg, #FFD700, #FFA500);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .header p {
+            font-size: 1.2em;
+            opacity: 0.9;
+        }
+
+        /* Setup Screen */
+        .setup-screen {
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(20px);
+            border-radius: 20px;
+            padding: 40px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            animation: fadeIn 0.5s ease-out;
+        }
+
+        .setup-tabs {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 30px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .tab-btn {
+            padding: 15px 30px;
+            border: none;
+            border-radius: 10px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s;
+            background: rgba(255, 255, 255, 0.1);
+            color: white;
+            border: 2px solid transparent;
+        }
+
+        .tab-btn.active {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-color: #FFD700;
+            animation: pulse 2s infinite;
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+            animation: fadeIn 0.5s ease-out;
+        }
+
+        .form-group {
+            margin: 25px 0;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 10px;
+            font-size: 1.1em;
+            font-weight: bold;
+            color: #FFD700;
+        }
+
+        .form-group input,
+        .form-group select {
+            width: 100%;
+            padding: 15px;
+            border-radius: 10px;
+            border: 2px solid rgba(255, 255, 255, 0.2);
+            background: rgba(255, 255, 255, 0.1);
+            color: white;
+            font-size: 16px;
+            transition: all 0.3s;
+        }
+
+        .form-group input:focus,
+        .form-group select:focus {
+            outline: none;
+            border-color: #FFD700;
+            box-shadow: 0 0 15px rgba(255, 215, 0, 0.3);
+        }
+
+        .slider-container {
+            padding: 10px 0;
+        }
+
+        .slider {
+            width: 100%;
+            height: 8px;
+            border-radius: 5px;
+            background: rgba(255, 255, 255, 0.2);
+            outline: none;
+            -webkit-appearance: none;
+        }
+
+        .slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 25px;
+            height: 25px;
+            border-radius: 50%;
+            background: #FFD700;
+            cursor: pointer;
+            box-shadow: 0 0 10px rgba(255, 215, 0, 0.5);
+        }
+
+        .slider::-moz-range-thumb {
+            width: 25px;
+            height: 25px;
+            border-radius: 50%;
+            background: #FFD700;
+            cursor: pointer;
+            box-shadow: 0 0 10px rgba(255, 215, 0, 0.5);
+        }
+
+        .slider-value {
+            display: inline-block;
+            padding: 5px 15px;
+            background: rgba(255, 215, 0, 0.2);
+            border-radius: 5px;
+            margin-left: 15px;
+            font-weight: bold;
+            color: #FFD700;
+        }
+
+        .player-slots {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 15px;
+            margin: 20px 0;
+        }
+
+        .player-slot {
+            background: rgba(255, 255, 255, 0.05);
+            padding: 20px;
+            border-radius: 10px;
+            border: 2px solid rgba(255, 255, 255, 0.1);
+            transition: all 0.3s;
+        }
+
+        .player-slot:hover {
+            border-color: #FFD700;
+            transform: translateY(-5px);
+        }
+
+        .player-slot.bot {
+            background: rgba(138, 43, 226, 0.1);
+            border-color: rgba(138, 43, 226, 0.3);
+        }
+
+        .player-type-toggle {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+
+        .player-type-toggle button {
+            flex: 1;
+            padding: 10px;
+            border: 2px solid rgba(255, 255, 255, 0.2);
+            background: rgba(255, 255, 255, 0.1);
+            color: white;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .player-type-toggle button.active {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-color: #FFD700;
+        }
+
+        .user-id-display {
+            background: rgba(0, 255, 0, 0.1);
+            padding: 15px;
+            border-radius: 10px;
+            margin: 20px 0;
+            border: 2px solid rgba(0, 255, 0, 0.3);
+        }
+
+        .user-id-display strong {
+            color: #00FF00;
+            font-size: 1.2em;
+        }
+
+        .copy-btn {
+            padding: 8px 15px;
+            background: rgba(0, 255, 0, 0.2);
+            border: 1px solid rgba(0, 255, 0, 0.5);
+            color: #00FF00;
+            border-radius: 5px;
+            cursor: pointer;
+            margin-left: 10px;
+            transition: all 0.3s;
+        }
+
+        .copy-btn:hover {
+            background: rgba(0, 255, 0, 0.3);
+            transform: scale(1.05);
+        }
+
+        .btn {
+            padding: 15px 40px;
+            border: none;
+            border-radius: 10px;
+            font-size: 18px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s;
+            text-transform: uppercase;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .btn::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 0;
+            height: 0;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.3);
+            transform: translate(-50%, -50%);
+            transition: width 0.6s, height 0.6s;
+        }
+
+        .btn:hover::before {
+            width: 300px;
+            height: 300px;
+        }
+
+        .btn span {
+            position: relative;
+            z-index: 1;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 25px rgba(102, 126, 234, 0.6);
+        }
+
+        .btn-success {
+            background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+            color: white;
+            box-shadow: 0 5px 15px rgba(17, 153, 142, 0.4);
+        }
+
+        .btn-danger {
+            background: linear-gradient(135deg, #eb3349 0%, #f45c43 100%);
+            color: white;
+            box-shadow: 0 5px 15px rgba(235, 51, 73, 0.4);
+        }
+
+        .btn-warning {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            color: white;
+            box-shadow: 0 5px 15px rgba(240, 147, 251, 0.4);
+        }
+
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none !important;
+        }
+
+        /* Game Board */
+        .game-board {
+            display: none;
+        }
+
+        .game-board.active {
+            display: block;
+            animation: fadeIn 0.5s ease-out;
+        }
+
+        .game-stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .stat-card {
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(10px);
+            padding: 20px;
+            border-radius: 15px;
+            text-align: center;
+            border: 2px solid rgba(255, 255, 255, 0.1);
+            transition: all 0.3s;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-5px);
+            border-color: #FFD700;
+        }
+
+        .stat-card h3 {
+            font-size: 0.9em;
+            opacity: 0.8;
+            margin-bottom: 10px;
+        }
+
+        .stat-card .value {
+            font-size: 2em;
+            font-weight: bold;
+            color: #FFD700;
+        }
+
+        .table-area {
+            background: radial-gradient(circle, rgba(0, 100, 0, 0.4) 0%, rgba(0, 50, 0, 0.3) 100%);
+            border-radius: 20px;
+            padding: 40px;
+            margin: 20px 0;
+            text-align: center;
+            min-height: 250px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            border: 3px solid rgba(255, 215, 0, 0.3);
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .table-area::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle, rgba(255, 215, 0, 0.1) 0%, transparent 70%);
+            animation: rotate 20s linear infinite;
+        }
+
+        @keyframes rotate {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+
+        .table-card-wrapper {
+            position: relative;
+            z-index: 1;
+        }
+
+        .card {
+            display: inline-block;
+            width: 90px;
+            height: 126px;
+            background: white;
+            border-radius: 10px;
+            margin: 5px;
+            padding: 12px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.4);
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+            position: relative;
+            user-select: none;
+            animation: cardDeal 0.5s ease-out;
+        }
+
+        .card:hover {
+            transform: translateY(-15px) rotate(5deg);
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.6);
+        }
+
+        .card.selected {
+            transform: translateY(-20px) scale(1.1);
+            box-shadow: 0 0 30px rgba(255, 215, 0, 0.8), 0 10px 25px rgba(0, 0, 0, 0.6);
+            border: 3px solid #FFD700;
+            animation: glow 1.5s infinite;
+        }
+
+        .card.red {
+            color: #e74c3c;
+        }
+
+        .card.black {
+            color: #2c3e50;
+        }
+
+        .card-value {
+            font-size: 24px;
+            font-weight: bold;
+        }
+
+        .card-suit {
+            font-size: 28px;
+            position: absolute;
+            bottom: 12px;
+            right: 12px;
+        }
+
+        .card-small {
+            position: absolute;
+            top: 5px;
+            left: 8px;
+            font-size: 14px;
+        }
+
+        .player-area {
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 25px;
+            margin: 15px 0;
+            border: 2px solid rgba(255, 255, 255, 0.1);
+            transition: all 0.3s;
+            animation: slideIn 0.5s ease-out;
+        }
+
+        .player-area.current-turn {
+            border: 3px solid #FFD700;
+            box-shadow: 0 0 30px rgba(255, 215, 0, 0.4);
+            animation: pulse 2s infinite;
+        }
+
+        .player-area.bot-player {
+            opacity: 0.8;
+        }
+
+        .player-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .player-name {
+            font-size: 1.6em;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .player-badge {
+            padding: 5px 12px;
+            border-radius: 15px;
+            font-size: 0.6em;
+            font-weight: bold;
+        }
+
+        .badge-human {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+
+        .badge-bot {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+        }
+
+        .badge-easy {
+            background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+        }
+
+        .badge-medium {
+            background: linear-gradient(135deg, #f2994a 0%, #f2c94c 100%);
+        }
+
+        .badge-hard {
+            background: linear-gradient(135deg, #eb3349 0%, #f45c43 100%);
+        }
+
+        .player-info {
+            display: flex;
+            gap: 20px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        .info-item {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 8px 15px;
+            border-radius: 8px;
+            font-weight: bold;
+        }
+
+        .player-cards {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            min-height: 140px;
+            gap: 5px;
+        }
+
+        .controls {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin: 30px 0;
+            flex-wrap: wrap;
+        }
+
+        .message-box {
+            text-align: center;
+            padding: 20px;
+            margin: 20px 0;
+            border-radius: 15px;
+            font-weight: bold;
+            font-size: 1.2em;
+            animation: fadeIn 0.5s ease-out;
+            border: 2px solid;
+        }
+
+        .message-box.info {
+            background: rgba(33, 150, 243, 0.2);
+            border-color: rgba(33, 150, 243, 0.5);
+            color: #64B5F6;
+        }
+
+        .message-box.success {
+            background: rgba(76, 175, 80, 0.2);
+            border-color: rgba(76, 175, 80, 0.5);
+            color: #81C784;
+        }
+
+        .message-box.error {
+            background: rgba(244, 67, 54, 0.2);
+            border-color: rgba(244, 67, 54, 0.5);
+            color: #E57373;
+        }
+
+        .message-box.warning {
+            background: rgba(255, 152, 0, 0.2);
+            border-color: rgba(255, 152, 0, 0.5);
+            color: #FFB74D;
+        }
+
+        /* Modal */
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.8);
+            backdrop-filter: blur(5px);
+            justify-content: center;
+            align-items: center;
+        }
+
+        .modal.active {
+            display: flex;
+            animation: fadeIn 0.3s ease-out;
+        }
+
+        .modal-content {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            padding: 50px;
+            border-radius: 20px;
+            text-align: center;
+            max-width: 600px;
+            width: 90%;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.8);
+            border: 3px solid #FFD700;
+            animation: bounce 0.5s ease-out;
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+
+        .modal-content h2 {
+            font-size: 2.5em;
+            margin-bottom: 20px;
+            color: #FFD700;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.3);
+        }
+
+        .modal-content p {
+            font-size: 1.2em;
+            margin: 15px 0;
+        }
+
+        .score-table {
+            margin: 20px 0;
+            width: 100%;
+        }
+
+        .score-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 15px;
+            margin: 10px 0;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            border: 2px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .score-row.winner {
+            background: rgba(255, 215, 0, 0.3);
+            border-color: #FFD700;
+            animation: glow 2s infinite;
+        }
+
+        .thinking-indicator {
+            display: inline-block;
+            margin-left: 10px;
+        }
+
+        .thinking-dot {
+            display: inline-block;
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #FFD700;
+            margin: 0 2px;
+            animation: bounce 1.4s infinite ease-in-out;
+        }
+
+        .thinking-dot:nth-child(1) {
+            animation-delay: -0.32s;
+        }
+
+        .thinking-dot:nth-child(2) {
+            animation-delay: -0.16s;
+        }
+
+        @media (max-width: 768px) {
+            .header h1 {
+                font-size: 2em;
+            }
+
+            .card {
+                width: 70px;
+                height: 98px;
+                padding: 8px;
+            }
+
+            .card-value {
+                font-size: 18px;
+            }
+
+            .card-suit {
+                font-size: 22px;
+            }
+
+            .btn {
+                padding: 12px 25px;
+                font-size: 14px;
+            }
+
+            .modal-content {
+                padding: 30px 20px;
+            }
+        }
+
+        /* Sound Toggle */
+        .sound-toggle {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 100;
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border: 2px solid rgba(255, 255, 255, 0.2);
+            border-radius: 50%;
+            width: 60px;
+            height: 60px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .sound-toggle:hover {
+            background: rgba(255, 255, 255, 0.2);
+            transform: scale(1.1);
+        }
+
+        .sound-toggle span {
+            font-size: 24px;
+        }
+
+        /* Loading Spinner */
+        .spinner {
+            border: 4px solid rgba(255, 255, 255, 0.1);
+            border-radius: 50%;
+            border-top: 4px solid #FFD700;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            display: inline-block;
+            margin: 0 10px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .rules-content {
+            text-align: left;
+            max-height: 60vh;
+            overflow-y: auto;
+            padding: 20px;
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: 10px;
+            margin: 20px 0;
+        }
+
+        .rules-content h3 {
+            color: #FFD700;
+            margin: 20px 0 10px 0;
+            font-size: 1.3em;
+        }
+
+        .rules-content ul {
+            margin-left: 20px;
+            margin-top: 10px;
+        }
+
+        .rules-content li {
+            margin: 8px 0;
+            line-height: 1.6;
+        }
+
+        .rules-content strong {
+            color: #FFD700;
+        }
+    </style>
+</head>
+<body>
+    <!-- Particle Background -->
+    <div class="particles" id="particles"></div>
+
+    <!-- Sound Toggle -->
+    <div class="sound-toggle" onclick="toggleSound()" id="soundToggle">
+        <span id="soundIcon">🔊</span>
+    </div>
+
+    <div class="container">
+        <div class="header">
+            <h1>🃏 THE LOW CARD GAME 🃏</h1>
+            <p>Strategic Multiplayer Card Challenge</p>
+        </div>
+
+        <!-- Setup Screen -->
+        <div class="setup-screen" id="setupScreen">
+            <div class="setup-tabs">
+                <button class="tab-btn active" onclick="switchTab('local')"><span>🏠 Local Game</span></button>
+                <button class="tab-btn" onclick="switchTab('online')"><span>🌐 Online Game</span></button>
+                <button class="tab-btn" onclick="switchTab('join')"><span>🔗 Join Game</span></button>
+            </div>
+
+            <!-- Local Game Tab -->
+            <div class="tab-content active" id="localTab">
+                <div class="form-group">
+                    <label>Number of Players (2-6):</label>
+                    <div class="slider-container">
+                        <input type="range" min="2" max="6" value="2" class="slider" id="numPlayers" oninput="updatePlayerSlots()">
+                        <span class="slider-value" id="numPlayersValue">2</span>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label>Cards Per Player (3-13):</label>
+                    <div class="slider-container">
+                        <input type="range" min="3" max="13" value="7" class="slider" id="cardsPerPlayer">
+                        <span class="slider-value" id="cardsValue">7</span>
+                    </div>
+                </div>
+
+                <div id="playerSlots"></div>
+
+                <div style="text-align: center; margin-top: 30px;">
+                    <button class="btn btn-success" onclick="startLocalGame()">
+                        <span>🎮 Start Game</span>
+                    </button>
+                    <button class="btn btn-primary" onclick="showRules()">
+                        <span>📖 How to Play</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Online Game Tab -->
+            <div class="tab-content" id="onlineTab">
+                <div class="user-id-display">
+                    <p><strong>Your Player ID:</strong> <span id="userId"></span>
+                    <button class="copy-btn" onclick="copyUserId()">📋 Copy</button></p>
+                </div>
+
+                <div class="form-group">
+                    <label>Your Name:</label>
+                    <input type="text" id="onlinePlayerName" placeholder="Enter your name">
+                </div>
+
+                <div class="form-group">
+                    <label>Number of Players (2-6):</label>
+                    <div class="slider-container">
+                        <input type="range" min="2" max="6" value="2" class="slider" id="onlineNumPlayers">
+                        <span class="slider-value" id="onlineNumPlayersValue">2</span>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label>Cards Per Player (3-13):</label>
+                    <div class="slider-container">
+                        <input type="range" min="3" max="13" value="7" class="slider" id="onlineCardsPerPlayer">
+                        <span class="slider-value" id="onlineCardsValue">7</span>
+                    </div>
+                </div>
+
+                <div style="text-align: center; margin-top: 30px;">
+                    <button class="btn btn-success" onclick="createOnlineGame()">
+                        <span>🌐 Create Online Game</span>
+                    </button>
+                </div>
+
+                <div id="gameCodeDisplay" style="display: none; margin-top: 20px;">
+                    <div class="user-id-display">
+                        <p><strong>Game Code:</strong> <span id="gameCode"></span>
+                        <button class="copy-btn" onclick="copyGameCode()">📋 Copy & Share</button></p>
+                        <p style="margin-top: 10px;">Share this code with other players to join!</p>
+                    </div>
+                    <div id="waitingPlayers"></div>
+                </div>
+            </div>
+
+            <!-- Join Game Tab -->
+            <div class="tab-content" id="joinTab">
+                <div class="user-id-display">
+                    <p><strong>Your Player ID:</strong> <span id="userIdJoin"></span>
+                    <button class="copy-btn" onclick="copyUserId()">📋 Copy</button></p>
+                </div>
+
+                <div class="form-group">
+                    <label>Your Name:</label>
+                    <input type="text" id="joinPlayerName" placeholder="Enter your name">
+                </div>
+
+                <div class="form-group">
+                    <label>Game Code:</label>
+                    <input type="text" id="joinGameCode" placeholder="Enter game code to join">
+                </div>
+
+                <div style="text-align: center; margin-top: 30px;">
+                    <button class="btn btn-success" onclick="joinOnlineGame()">
+                        <span>🔗 Join Game</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Game Board -->
+        <div class="game-board" id="gameBoard">
+            <div class="game-stats" id="gameStats"></div>
+
+            <div class="table-area">
+                <h3 style="position: relative; z-index: 1;">Table Card</h3>
+                <div class="table-card-wrapper" id="tableCard"></div>
+            </div>
+
+            <div id="messageBox" style="display: none;"></div>
+
+            <div id="playersArea"></div>
+
+            <div class="controls" id="gameControls">
+                <button class="btn btn-success" onclick="playCards()" id="playBtn">
+                    <span>▶️ Play Cards</span>
+                </button>
+                <button class="btn btn-primary" onclick="drawCard()" id="drawBtn">
+                    <span>🎴 Draw Card</span>
+                </button>
+                <button class="btn btn-danger" onclick="callShow()" id="showBtn">
+                    <span>🎯 Call SHOW</span>
+                </button>
+                <button class="btn btn-warning" onclick="showRules()">
+                    <span>📖 Rules</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Result Modal -->
+    <div class="modal" id="resultModal">
+        <div class="modal-content">
+            <h2 id="resultTitle">Game Over!</h2>
+            <div id="resultContent"></div>
+            <button class="btn btn-success" onclick="location.reload()" style="margin-top: 30px;">
+                <span>🔄 Play Again</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- Rules Modal -->
+    <div class="modal" id="rulesModal">
+        <div class="modal-content">
+            <h2>📖 How to Play</h2>
+            <div class="rules-content">
+                <h3>🎯 Objective</h3>
+                <p>Have the <strong>lowest total card value</strong> in your hand when someone calls "SHOW".</p>
+                
+                <h3>💳 Card Values</h3>
+                <ul>
+                    <li><strong>Ace</strong> = 1 point</li>
+                    <li><strong>Number cards (2-10)</strong> = Face value</li>
+                    <li><strong>Jack</strong> = 11 points</li>
+                    <li><strong>Queen</strong> = 12 points</li>
+                    <li><strong>King</strong> = 13 points</li>
+                </ul>
+                
+                <h3>✅ Valid Moves</h3>
+                <ul>
+                    <li><strong>Same Number:</strong> Play 1 or more cards with the same number
+                        <br><em>Example: 5♠, 5♥, 5♦ (Must match table card value)</em>
+                    </li>
+                    <li><strong>Sequence with Table Card:</strong> Form a consecutive sequence using the table card
+                        <br><em>Example: If table shows 2♥, play A♥ or 3♥+4♥</em>
+                    </li>
+                    <li><strong>Same Suit Sequence:</strong> 3+ consecutive cards of same suit including table card
+                        <br><em>Example: Table 3♥, you have 2♥+4♥ = Valid sequence 2,3,4</em>
+                    </li>
+                </ul>
+                
+                <h3>🎮 Gameplay</h3>
+                <ul>
+                    <li><strong>Your Turn:</strong> Either play valid cards OR draw from deck</li>
+                    <li><strong>After Drawing:</strong> You MUST play at least one card (same number OR sequence)</li>
+                    <li><strong>Table Card:</strong> The last card played becomes the new table card</li>
+                    <li><strong>Empty Deck:</strong> Discarded cards are reshuffled automatically</li>
+                </ul>
+                
+                <h3>🎯 Calling SHOW</h3>
+                <ul>
+                    <li>Available after <strong>all players complete 2 full turns</strong></li>
+                    <li><strong>You WIN if:</strong> You have the lowest score</li>
+                    <li><strong>You LOSE if:</strong> Any opponent has equal or fewer points</li>
+                    <li><strong>Strategy:</strong> Call SHOW when confident your hand value is lowest!</li>
+                </ul>
+                
+                <h3>🤖 Bot Difficulty</h3>
+                <ul>
+                    <li><strong>Easy:</strong> Makes random valid moves, calls SHOW randomly</li>
+                    <li><strong>Medium:</strong> Prefers playing high-value cards, smarter SHOW timing</li>
+                    <li><strong>Hard:</strong> Optimal strategy, calculates probabilities, perfect timing</li>
+                </ul>
+                
+                <h3>💡 Pro Tips</h3>
+                <ul>
+                    <li>Keep <strong>low-value cards</strong> (Aces, 2s, 3s)</li>
+                    <li>Play <strong>high-value cards</strong> early (Kings, Queens, Jacks)</li>
+                    <li>Watch what opponents play to <strong>estimate their hand value</strong></li>
+                    <li><strong>Time your SHOW</strong> carefully - calling too early can lose the game!</li>
+                    <li>Form sequences to <strong>play multiple cards at once</strong></li>
+                </ul>
+            </div>
+            <button class="btn btn-primary" onclick="closeRules()" style="margin-top: 20px;">
+                <span>✖️ Close</span>
+            </button>
+        </div>
+    </div>
+
+    <script>
+        // ==================== GLOBAL VARIABLES ====================
+        let soundEnabled = true;
+        let deck = [];
+        let players = [];
+        let tableCard = null;
+        let currentPlayerIndex = 0;
+        let selectedCards = [];
+        let hasDrawn = false;
+        let totalTurns = 0;
+        let discardPile = [];
+        let gameMode = 'local';
+        let userId = generateUserId();
+        let gameCode = null;
+        let cardsPerPlayerCount = 7;
+
+        // Card definitions
+        const suits = ['♠', '♥', '♦', '♣'];
+        const values = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'];
+        const suitColors = { '♠': 'black', '♥': 'red', '♦': 'red', '♣': 'black' };
+
+        // Sound effects (using Web Audio API for better control)
+        const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+
+        // ==================== INITIALIZATION ====================
+        function init() {
+            createParticles();
+            document.getElementById('userId').textContent = userId;
+            document.getElementById('userIdJoin').textContent = userId;
+            
+            // Setup sliders
+            setupSlider('numPlayers', 'numPlayersValue', updatePlayerSlots);
+            setupSlider('cardsPerPlayer', 'cardsValue');
+            setupSlider('onlineNumPlayers', 'onlineNumPlayersValue');
+            setupSlider('onlineCardsPerPlayer', 'onlineCardsValue');
+            
+            updatePlayerSlots();
+        }
+
+        function createParticles() {
+            const container = document.getElementById('particles');
+            for (let i = 0; i < 30; i++) {
+                const particle = document.createElement('div');
+                particle.className = 'particle';
+                particle.style.left = Math.random() * 100 + '%';
+                particle.style.top = Math.random() * 100 + '%';
+                particle.style.animationDelay = Math.random() * 15 + 's';
+                particle.style.animationDuration = (15 + Math.random() * 10) + 's';
+                container.appendChild(particle);
+            }
+        }
+
+        function setupSlider(sliderId, valueId, callback) {
+            const slider = document.getElementById(sliderId);
+            const valueDisplay = document.getElementById(valueId);
+            
+            slider.addEventListener('input', function() {
+                valueDisplay.textContent = this.value;
+                if (callback) callback();
+            });
+        }
+
+        // ==================== SOUND EFFECTS ====================
+        function playSound(type) {
+            if (!soundEnabled) return;
+            
+            const oscillator = audioContext.createOscillator();
+            const gainNode = audioContext.createGain();
+            
+            oscillator.connect(gainNode);
+            gainNode.connect(audioContext.destination);
+            
+            switch(type) {
+                case 'card':
+                    oscillator.frequency.value = 400;
+                    gainNode.gain.setValueAtTime(0.3, audioContext.currentTime);
+                    gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.1);
+                    oscillator.start(audioContext.currentTime);
+                    oscillator.stop(audioContext.currentTime + 0.1);
+                    break;
+                case 'select':
+                    oscillator.frequency.value = 600;
+                    gainNode.gain.setValueAtTime(0.2, audioContext.currentTime);
+                    gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.05);
+                    oscillator.start(audioContext.currentTime);
+                    oscillator.stop(audioContext.currentTime + 0.05);
+                    break;
+                case 'success':
+                    oscillator.frequency.value = 800;
+                    gainNode.gain.setValueAtTime(0.3, audioContext.currentTime);
+                    gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.3);
+                    oscillator.start(audioContext.currentTime);
+                    oscillator.stop(audioContext.currentTime + 0.3);
+                    break;
+                case 'error':
+                    oscillator.frequency.value = 200;
+                    gainNode.gain.setValueAtTime(0.3, audioContext.currentTime);
+                    gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.2);
+                    oscillator.start(audioContext.currentTime);
+                    oscillator.stop(audioContext.currentTime + 0.2);
+                    break;
+                case 'win':
+                    // Victory fanfare
+                    [523, 659, 784, 1047].forEach((freq, i) => {
+                        const osc = audioContext.createOscillator();
+                        const gain = audioContext.createGain();
+                        osc.connect(gain);
+                        gain.connect(audioContext.destination);
+                        osc.frequency.value = freq;
+                        gain.gain.setValueAtTime(0.3, audioContext.currentTime + i * 0.1);
+                        gain.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + i * 0.1 + 0.3);
+                        osc.start(audioContext.currentTime + i * 0.1);
+                        osc.stop(audioContext.currentTime + i * 0.1 + 0.3);
+                    });
+                    break;
+            }
+        }
+
+        function toggleSound() {
+            soundEnabled = !soundEnabled;
+            document.getElementById('soundIcon').textContent = soundEnabled ? '🔊' : '🔇';
+            playSound('select');
+        }
+
+        // ==================== USER ID & GAME CODE ====================
+        function generateUserId() {
+            return 'P' + Math.random().toString(36).substr(2, 9).toUpperCase();
+        }
+
+        function generateGameCode() {
+            return 'G' + Math.random().toString(36).substr(2, 6).toUpperCase();
+        }
+
+        function copyUserId() {
+            navigator.clipboard.writeText(userId);
+            showMessage('Player ID copied to clipboard!', 'success');
+            playSound('success');
+        }
+
+        function copyGameCode() {
+            navigator.clipboard.writeText(gameCode);
+            showMessage('Game code copied to clipboard!', 'success');
+            playSound('success');
+        }
+
+        // ==================== TAB SWITCHING ====================
+        function switchTab(tab) {
+            document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+            document.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
+            
+            event.target.closest('.tab-btn').classList.add('active');
+            document.getElementById(tab + 'Tab').classList.add('active');
+            
+            playSound('select');
+        }
+
+        // ==================== PLAYER SLOTS ====================
+        function updatePlayerSlots() {
+            const numPlayers = parseInt(document.getElementById('numPlayers').value);
+            const container = document.getElementById('playerSlots');
+            container.innerHTML = '<h3 style="margin: 20px 0; color: #FFD700;">Configure Players:</h3>';
+            
+            for (let i = 0; i < numPlayers; i++) {
+                const slot = document.createElement('div');
+                slot.className = 'player-slot';
+                slot.id = `slot${i}`;
+                
+                slot.innerHTML = `
+                    <div class="player-type-toggle">
+                        <button onclick="setPlayerType(${i}, 'human')" class="active" id="human${i}">
+                            👤 Human
+                        </button>
+                        <button onclick="setPlayerType(${i}, 'bot')" id="bot${i}">
+                            🤖 Bot
+                        </button>
+                    </div>
+                    <div id="humanConfig${i}">
+                        <input type="text" placeholder="Player ${i + 1} Name" id="playerName${i}" value="Player ${i + 1}" style="width: 100%; margin-top: 10px;">
+                    </div>
+                    <div id="botConfig${i}" style="display: none;">
+                        <select id="botDifficulty${i}" style="width: 100%; margin-top: 10px;">
+                            <option value="easy">🟢 Easy</option>
+                            <option value="medium">🟡 Medium</option>
+                            <option value="hard">🔴 Hard</option>
+                        </select>
+                    </div>
+                `;
+                
+                container.appendChild(slot);
+            }
+        }
+
+        function setPlayerType(index, type) {
+            const slot = document.getElementById(`slot${index}`);
+            const humanBtn = document.getElementById(`human${index}`);
+            const botBtn = document.getElementById(`bot${index}`);
+            const humanConfig = document.getElementById(`humanConfig${index}`);
+            const botConfig = document.getElementById(`botConfig${index}`);
+            
+            if (type === 'human') {
+                humanBtn.classList.add('active');
+                botBtn.classList.remove('active');
+                humanConfig.style.display = 'block';
+                botConfig.style.display = 'none';
+                slot.classList.remove('bot');
+            } else {
+                botBtn.classList.add('active');
+                humanBtn.classList.remove('active');
+                botConfig.style.display = 'block';
+                humanConfig.style.display = 'none';
+                slot.classList.add('bot');
+            }
+            
+            playSound('select');
+        }
+
+        // ==================== DECK FUNCTIONS ====================
+        function createDeck() {
+            deck = [];
+            for (let suit of suits) {
+                for (let i = 0; i < values.length; i++) {
+                    deck.push({
+                        suit: suit,
+                        value: values[i],
+                        numValue: i + 1,
+                        displayValue: values[i]
+                    });
+                }
+            }
+            shuffleDeck();
+        }
+
+        function shuffleDeck() {
+            for (let i = deck.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [deck[i], deck[j]] = [deck[j], deck[i]];
+            }
+        }
+
+        function dealCards() {
+            for (let player of players) {
+                for (let i = 0; i < cardsPerPlayerCount; i++) {
+                    if (deck.length > 0) {
+                        player.hand.push(deck.pop());
+                    }
+                }
+            }
+        }
+
+        // ==================== GAME START ====================
+        function startLocalGame() {
+            const numPlayers = parseInt(document.getElementById('numPlayers').value);
+            cardsPerPlayerCount = parseInt(document.getElementById('cardsPerPlayer').value);
+            
+            players = [];
+            
+            for (let i = 0; i < numPlayers; i++) {
+                const isBot = document.getElementById(`bot${i}`).classList.contains('active');
+                
+                if (isBot) {
+                    const difficulty = document.getElementById(`botDifficulty${i}`).value;
+                    players.push({
+                        name: `Bot ${i + 1}`,
+                        hand: [],
+                        isBot: true,
+                        difficulty: difficulty,
+                        turnsCompleted: 0,
+                        id: generateUserId()
+                    });
+                } else {
+                    const name = document.getElementById(`playerName${i}`).value || `Player ${i + 1}`;
+                    players.push({
+                        name: name,
+                        hand: [],
+                        isBot: false,
+                        turnsCompleted: 0,
+                        id: i === 0 ? userId : generateUserId()
+                    });
+                }
+            }
+            
+            initializeGame();
+        }
+
+        function createOnlineGame() {
+            const playerName = document.getElementById('onlinePlayerName').value || 'Player 1';
+            const numPlayers = parseInt(document.getElementById('onlineNumPlayers').value);
+            cardsPerPlayerCount = parseInt(document.getElementById('onlineCardsPerPlayer').value);
+            
+            gameCode = generateGameCode();
+            gameMode = 'online';
+            
+            // In a real implementation, this would connect to a server
+            // For this demo, we'll simulate it
+            document.getElementById('gameCode').textContent = gameCode;
+            document.getElementById('gameCodeDisplay').style.display = 'block';
+            
+            showMessage('Game created! Share the game code with other players.', 'success');
+            playSound('success');
+            
+            // Simulate waiting for players (in real app, this would be handled by server)
+            // For demo, we'll just allow starting with bots after a moment
+        }
+
+        function joinOnlineGame() {
+            const playerName = document.getElementById('joinPlayerName').value || 'Player';
+            const code = document.getElementById('joinGameCode').value;
+            
+            if (!code) {
+                showMessage('Please enter a game code!', 'error');
+                playSound('error');
+                return;
+            }
+            
+            // In real implementation, connect to server with game code
+            showMessage('Joining game...', 'info');
+            playSound('select');
+            
+            // Simulate joining (in real app, server would handle this)
+        }
+
+        function initializeGame() {
+            createDeck();
+            dealCards();
+            
+            if (deck.length > 0) {
+                tableCard = deck.pop();
+            }
+            
+            document.getElementById('setupScreen').style.display = 'none';
+            document.getElementById('gameBoard').classList.add('active');
+            
+            renderGame();
+            showMessage(`${players[currentPlayerIndex].name}'s turn!`, 'info');
+            playSound('card');
+            
+            // If first player is bot, trigger bot move
+            if (players[currentPlayerIndex].isBot) {
+                setTimeout(() => botTurn(), 1500);
+            }
+        }
+
+        // ==================== GAME RENDERING ====================
+        function renderGame() {
+            renderStats();
+            renderTableCard();
+            renderPlayers();
+            updateButtons();
+        }
+
+        function renderStats() {
+            const statsContainer = document.getElementById('gameStats');
+            const completedRounds = Math.floor(totalTurns / players.length);
+            
+            statsContainer.innerHTML = `
+                <div class="stat-card">
+                    <h3>Cards in Deck</h3>
+                    <div class="value">${deck.length}</div>
+                </div>
+                <div class="stat-card">
+                    <h3>Current Turn</h3>
+                    <div class="value" style="font-size: 1.3em;">${players[currentPlayerIndex].name}</div>
+                </div>
+                <div class="stat-card">
+                    <h3>Rounds Completed</h3>
+                    <div class="value">${completedRounds}</div>
+                </div>
+                <div class="stat-card">
+                    <h3>Discarded Cards</h3>
+                    <div class="value">${discardPile.length}</div>
+                </div>
+            `;
+        }
+
+        function renderTableCard() {
+            const container = document.getElementById('tableCard');
+            if (tableCard) {
+                container.innerHTML = renderCard(tableCard, false);
+            }
+        }
+
+        function renderPlayers() {
+            const container = document.getElementById('playersArea');
+            container.innerHTML = '';
+            
+            players.forEach((player, index) => {
+                const playerDiv = document.createElement('div');
+                playerDiv.className = 'player-area';
+                
+                if (index === currentPlayerIndex) {
+                    playerDiv.classList.add('current-turn');
+                }
+                
+                if (player.isBot) {
+                    playerDiv.classList.add('bot-player');
+                }
+                
+                const handValue = calculateHandValue(player.hand);
+                const difficultyBadge = player.isBot ? 
+                    `<span class="player-badge badge-${player.difficulty}">${player.difficulty.toUpperCase()}</span>` : '';
+                
+                playerDiv.innerHTML = `
+                    <div class="player-header">
+                        <div class="player-name">
+                            ${player.name}
+                            <span class="player-badge ${player.isBot ? 'badge-bot' : 'badge-human'}">
+                                ${player.isBot ? '🤖 BOT' : '👤 HUMAN'}
+                            </span>
+                            ${difficultyBadge}
+                            ${player.isBot && index === currentPlayerIndex ? 
+                                '<span class="thinking-indicator"><span class="thinking-dot"></span><span class="thinking-dot"></span><span class="thinking-dot"></span></span>' : ''}
+                        </div>
+                        <div class="player-info">
+                            <span class="info-item">📇 ${player.hand.length} cards</span>
+                            <span class="info-item">💯 ${handValue} points</span>
+                        </div>
+                    </div>
+                    <div class="player-cards" id="player${index}Cards"></div>
+                `;
+                
+                container.appendChild(playerDiv);
+                
+                const cardsContainer = document.getElementById(`player${index}Cards`);
+                player.hand.forEach((card, cardIndex) => {
+                    const canSelect = index === currentPlayerIndex && !player.isBot;
+                    cardsContainer.innerHTML += renderCard(card, canSelect, index, cardIndex);
+                });
+            });
+        }
+
+        function renderCard(card, clickable, playerIndex, cardIndex) {
+            const isSelected = selectedCards.some(sc => 
+                sc.playerIndex === playerIndex && sc.cardIndex === cardIndex
+            );
+            
+            return `
+                <div class="card ${suitColors[card.suit]} ${isSelected ? 'selected' : ''}" 
+                     ${clickable ? `onclick="selectCard(${playerIndex}, ${cardIndex})"` : ''}
+                     style="animation-delay: ${cardIndex * 0.05}s">
+                    <div class="card-small">${card.displayValue}${card.suit}</div>
+                    <div class="card-value">${card.displayValue}</div>
+                    <div class="card-suit">${card.suit}</div>
+                </div>
+            `;
+        }
+
+        // ==================== CARD SELECTION ====================
+        function selectCard(playerIndex, cardIndex) {
+            if (playerIndex !== currentPlayerIndex || players[currentPlayerIndex].isBot) return;
+            
+            const existingIndex = selectedCards.findIndex(sc => 
+                sc.playerIndex === playerIndex && sc.cardIndex === cardIndex
+            );
+            
+            if (existingIndex >= 0) {
+                selectedCards.splice(existingIndex, 1);
+            } else {
+                selectedCards.push({ playerIndex, cardIndex });
+            }
+            
+            playSound('select');
+            renderGame();
+        }
+
+        // ==================== GAME ACTIONS ====================
+        function playCards() {
+            if (players[currentPlayerIndex].isBot) return;
+            
+            if (selectedCards.length === 0) {
+                showMessage('Please select cards to play!', 'error');
+                playSound('error');
+                return;
+            }
+            
+            const currentPlayer = players[currentPlayerIndex];
+            const cards = selectedCards.map(sc => currentPlayer.hand[sc.cardIndex]);
+            
+            if (hasDrawn) {
+                if (isValidSameNumber(cards)) {
+                    executePlay(cards);
+                } else if (isValidSequence(cards, tableCard)) {
+                    executePlay(cards);
+                } else {
+                    showMessage('Invalid move! After drawing, play same numbers or valid sequence.', 'error');
+                    playSound('error');
+                }
+                return;
+            }
+            
+            if (isValidSameNumber(cards)) {
+                if (cards.some(c => c.numValue === tableCard.numValue)) {
+                    executePlay(cards);
+                } else {
+                    showMessage('When playing same numbers, at least one must match the table card value!', 'error');
+                    playSound('error');
+                }
+            } else if (isValidSequence(cards, tableCard)) {
+                executePlay(cards);
+            } else {
+                showMessage('Invalid move! Play same numbers (matching table) or form a sequence with table card.', 'error');
+                playSound('error');
+            }
+        }
+
+        function drawCard() {
+            if (players[currentPlayerIndex].isBot) return;
+            
+            if (hasDrawn) {
+                showMessage('You already drew a card! Now you must play.', 'error');
+                playSound('error');
+                return;
+            }
+            
+            if (selectedCards.length > 0) {
+                showMessage('Cannot draw when cards are selected. Play them first or deselect.', 'error');
+                playSound('error');
+                return;
+            }
+            
+            if (deck.length === 0) {
+                if (discardPile.length === 0) {
+                    showMessage('No cards left to draw!', 'error');
+                    playSound('error');
+                    return;
+                }
+                deck = [...discardPile];
+                discardPile = [];
+                shuffleDeck();
+                showMessage('Deck reshuffled!', 'info');
+            }
+            
+            const drawnCard = deck.pop();
+            players[currentPlayerIndex].hand.push(drawnCard);
+            hasDrawn = true;
+            
+            showMessage(`Drew a card! You must now play at least one card.`, 'info');
+            playSound('card');
+            renderGame();
+        }
+
+        function callShow() {
+            if (players[currentPlayerIndex].isBot) return;
+            
+            const completedRounds = Math.floor(totalTurns / players.length);
+            
+            if (completedRounds < 2) {
+                showMessage(`Cannot call SHOW yet! All players must complete at least 2 turns. (Currently: ${completedRounds} rounds completed)`, 'error');
+                playSound('error');
+                return;
+            }
+            
+            playSound('success');
+            endGame(currentPlayerIndex, 'show');
+        }
+
+        // ==================== VALIDATION ====================
+        function isValidSameNumber(cards) {
+            if (cards.length === 0) return false;
+            const firstValue = cards[0].numValue;
+            return cards.every(card => card.numValue === firstValue);
+        }
+
+        function isValidSequence(cards, tableCard) {
+            if (cards.length === 0) return false;
+            
+            const allCards = [...cards, tableCard];
+            const suit = allCards[0].suit;
+            
+            if (!allCards.every(card => card.suit === suit)) {
+                return false;
+            }
+            
+            const sortedValues = allCards.map(c => c.numValue).sort((a, b) => a - b);
+            
+            if (sortedValues.length < 3) return false;
+            
+            for (let i = 1; i < sortedValues.length; i++) {
+                if (sortedValues[i] !== sortedValues[i-1] + 1) {
+                    return false;
+                }
+            }
+            
+            return true;
+        }
+
+        // ==================== EXECUTE PLAY ====================
+        function executePlay(cards) {
+            const currentPlayer = players[currentPlayerIndex];
+            
+            const indices = selectedCards.map(sc => sc.cardIndex).sort((a, b) => b - a);
+            indices.forEach(index => {
+                const removedCard = currentPlayer.hand.splice(index, 1)[0];
+                discardPile.push(removedCard);
+            });
+            
+            tableCard = cards[cards.length - 1];
+            selectedCards = [];
+            hasDrawn = false;
+            
+            playSound('success');
+            
+            if (currentPlayer.hand.length === 0) {
+                endGame(currentPlayerIndex, 'emptied');
+                return;
+            }
+            
+            nextTurn();
+        }
+
+        // ==================== BOT AI ====================
+        function botTurn() {
+            const bot = players[currentPlayerIndex];
+            
+            setTimeout(() => {
+                const action = decideBotAction(bot);
+                
+                if (action.type === 'play') {
+                    selectedCards = action.cards.map((card, idx) => ({
+                        playerIndex: currentPlayerIndex,
+                        cardIndex: bot.hand.indexOf(card)
+                    }));
+                    
+                    showMessage(`${bot.name} plays ${action.cards.length} card(s)`, 'info');
+                    playSound('card');
+                    
+                    setTimeout(() => {
+                        playCards();
+                    }, 500);
+                    
+                } else if (action.type === 'draw') {
+                    showMessage(`${bot.name} draws a card`, 'info');
+                    playSound('card');
+                    
+                    if (deck.length === 0) {
+                        if (discardPile.length > 0) {
+                            deck = [...discardPile];
+                            discardPile = [];
+                            shuffleDeck();
+                        }
+                    }
+                    
+                    if (deck.length > 0) {
+                        const drawnCard = deck.pop();
+                        bot.hand.push(drawnCard);
+                        hasDrawn = true;
+                        renderGame();
+                        
+                        setTimeout(() => {
+                            botPlayAfterDraw(bot);
+                        }, 1000);
+                    }
+                    
+                } else if (action.type === 'show') {
+                    showMessage(`${bot.name} calls SHOW!`, 'warning');
+                    playSound('success');
+                    
+                    setTimeout(() => {
+                        endGame(currentPlayerIndex, 'show');
+                    }, 1000);
+                }
+            }, 1000);
+        }
+
+        function decideBotAction(bot) {
+            const difficulty = bot.difficulty;
+            const completedRounds = Math.floor(totalTurns / players.length);
+            
+            // Check if bot should call SHOW
+            if (completedRounds >= 2) {
+                const shouldShow = shouldBotCallShow(bot, difficulty);
+                if (shouldShow) {
+                    return { type: 'show' };
+                }
+            }
+            
+            // Try to find valid plays
+            const validPlays = findValidPlays(bot.hand, tableCard, difficulty);
+            
+            if (validPlays.length > 0) {
+                // Choose best play based on difficulty
+                const selectedPlay = selectBestPlay(validPlays, difficulty);
+                return { type: 'play', cards: selectedPlay };
+            }
+            
+            // No valid plays, must draw
+            return { type: 'draw' };
+        }
+
+        function findValidPlays(hand, tableCard, difficulty) {
+            const plays = [];
+            
+            // Find same number plays
+            const numberGroups = {};
+            hand.forEach(card => {
+                if (!numberGroups[card.numValue]) {
+                    numberGroups[card.numValue] = [];
+                }
+                numberGroups[card.numValue].push(card);
+            });
+            
+            // Only add same number plays that match table card
+            if (numberGroups[tableCard.numValue]) {
+                const group = numberGroups[tableCard.numValue];
+                for (let i = 1; i <= group.length; i++) {
+                    plays.push(group.slice(0, i));
+                }
+            }
+            
+            // Find sequences
+            const suitGroups = {};
+            [...hand, tableCard].forEach(card => {
+                if (!suitGroups[card.suit]) {
+                    suitGroups[card.suit] = [];
+                }
+                suitGroups[card.suit].push(card);
+            });
+            
+            Object.values(suitGroups).forEach(group => {
+                if (group.length >= 3) {
+                    const sorted = group.sort((a, b) => a.numValue - b.numValue);
+                    
+                    for (let start = 0; start < sorted.length; start++) {
+                        for (let end = start + 2; end < sorted.length; end++) {
+                            const subset = sorted.slice(start, end + 1);
+                            let isSequence = true;
+                            
+                            for (let i = 1; i < subset.length; i++) {
+                                if (subset[i].numValue !== subset[i-1].numValue + 1) {
+                                    isSequence = false;
+                                    break;
+                                }
+                            }
+                            
+                            if (isSequence && subset.some(c => c === tableCard)) {
+                                const playerCards = subset.filter(c => c !== tableCard);
+                                if (playerCards.length > 0) {
+                                    plays.push(playerCards);
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+            
+            return plays;
+        }
+
+        function selectBestPlay(plays, difficulty) {
+            if (difficulty === 'easy') {
+                // Random selection
+                return plays[Math.floor(Math.random() * plays.length)];
+            } else if (difficulty === 'medium') {
+                // Prefer playing high-value cards
+                plays.sort((a, b) => {
+                    const sumA = a.reduce((sum, card) => sum + card.numValue, 0);
+                    const sumB = b.reduce((sum, card) => sum + card.numValue, 0);
+                    return sumB - sumA;
+                });
+                return plays[0];
+            } else {
+                // Hard: optimal strategy
+                plays.sort((a, b) => {
+                    const sumA = a.reduce((sum, card) => sum + card.numValue, 0);
+                    const sumB = b.reduce((sum, card) => sum + card.numValue, 0);
+                    const countDiff = b.length - a.length;
+                    
+                    // Prefer plays that remove more high-value cards
+                    if (countDiff !== 0) return countDiff;
+                    return sumB - sumA;
+                });
+                return plays[0];
+            }
+        }
+
+        function shouldBotCallShow(bot, difficulty) {
+            const botValue = calculateHandValue(bot.hand);
+            
+            if (difficulty === 'easy') {
+                // 20% chance to call SHOW randomly
+                return Math.random() < 0.2 && botValue < 30;
+            } else if (difficulty === 'medium') {
+                // Call if hand value is low
+                return botValue < 15 && Math.random() < 0.3;
+            } else {
+                // Hard: calculate if likely to win
+                const estimatedOpponentMin = 20; // Conservative estimate
+                return botValue < estimatedOpponentMin && botValue < 12;
+            }
+        }
+
+        function botPlayAfterDraw(bot) {
+            // Bot must play at least one card after drawing
+            const validPlays = [];
+            
+            // Find same number plays
+            const numberGroups = {};
+            bot.hand.forEach(card => {
+                if (!numberGroups[card.numValue]) {
+                    numberGroups[card.numValue] = [];
+                }
+                numberGroups[card.numValue].push(card);
+            });
+            
+            Object.values(numberGroups).forEach(group => {
+                for (let i = 1; i <= group.length; i++) {
+                    validPlays.push(group.slice(0, i));
+                }
+            });
+            
+            // Find sequences
+            const suitGroups = {};
+            [...bot.hand, tableCard].forEach(card => {
+                if (!suitGroups[card.suit]) {
+                    suitGroups[card.suit] = [];
+                }
+                suitGroups[card.suit].push(card);
+            });
+            
+            Object.values(suitGroups).forEach(group => {
+                if (group.length >= 3) {
+                    const sorted = group.sort((a, b) => a.numValue - b.numValue);
+                    
+                    for (let start = 0; start < sorted.length; start++) {
+                        for (let end = start + 2; end < sorted.length; end++) {
+                            const subset = sorted.slice(start, end + 1);
+                            let isSequence = true;
+                            
+                            for (let i = 1; i < subset.length; i++) {
+                                if (subset[i].numValue !== subset[i-1].numValue + 1) {
+                                    isSequence = false;
+                                    break;
+                                }
+                            }
+                            
+                            if (isSequence && subset.some(c => c === tableCard)) {
+                                const playerCards = subset.filter(c => c !== tableCard);
+                                if (playerCards.length > 0) {
+                                    validPlays.push(playerCards);
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+            
+            if (validPlays.length > 0) {
+                const selectedPlay = selectBestPlay(validPlays, bot.difficulty);
+                selectedCards = selectedPlay.map(card => ({
+                    playerIndex: currentPlayerIndex,
+                    cardIndex: bot.hand.indexOf(card)
+                }));
+                
+                showMessage(`${bot.name} plays ${selectedPlay.length} card(s) after drawing`, 'info');
+                playSound('card');
+                
+                setTimeout(() => {
+                    playCards();
+                }, 500);
+            } else {
+                // Play any single card
+                selectedCards = [{
+                    playerIndex: currentPlayerIndex,
+                    cardIndex: bot.hand.length - 1
+                }];
+                
+                showMessage(`${bot.name} plays 1 card after drawing`, 'info');
+                playSound('card');
+                
+                setTimeout(() => {
+                    const cards = [bot.hand[bot.hand.length - 1]];
+                    const removedCard = bot.hand.pop();
+                    discardPile.push(removedCard);
+                    tableCard = cards[0];
+                    selectedCards = [];
+                    hasDrawn = false;
+                    
+                    if (bot.hand.length === 0) {
+                        endGame(currentPlayerIndex, 'emptied');
+                    } else {
+                        nextTurn();
+                    }
+                }, 500);
+            }
+        }
+
+        // ==================== GAME FLOW ====================
+        function nextTurn() {
+            players[currentPlayerIndex].turnsCompleted++;
+            currentPlayerIndex = (currentPlayerIndex + 1) % players.length;
+            totalTurns++;
+            
+            showMessage(`${players[currentPlayerIndex].name}'s turn!`, 'info');
+            renderGame();
+            
+            if (players[currentPlayerIndex].isBot) {
+                setTimeout(() => botTurn(), 1000);
+            }
+        }
+
+        function calculateHandValue(hand) {
+            return hand.reduce((sum, card) => sum + card.numValue, 0);
+        }
+
+        // ==================== GAME END ====================
+        function endGame(callerIndex, reason) {
+            const caller = players[callerIndex];
+            const callerValue = calculateHandValue(caller.hand);
+            
+            let results = players.map((player, index) => ({
+                name: player.name,
+                value: calculateHandValue(player.hand),
+                hand: player.hand,
+                index: index,
+                isBot: player.isBot
+            }));
+            
+            results.sort((a, b) => a.value - b.value);
+            
+            let resultHTML = '<div class="score-table">';
+            results.forEach((result, idx) => {
+                const isWinner = idx === 0 && reason === 'show' ? 
+                    (callerIndex !== result.index || callerValue < results[1]?.value) : false;
+                
+                resultHTML += `
+                    <div class="score-row ${isWinner ? 'winner' : ''}">
+                        <span><strong>${result.name}</strong> ${result.isBot ? '🤖' : '👤'}</span>
+                        <span>${result.value} points (${result.hand.length} cards)</span>
+                    </div>
+                `;
+            });
+            resultHTML += '</div>';
+            
+            let winner;
+            let resultTitle;
+            
+            if (reason === 'emptied') {
+                winner = caller;
+                resultTitle = `🎉 ${caller.name} Wins! 🎉`;
+                resultHTML += `<p style="margin-top: 20px; font-size: 1.2em;">by playing all cards!</p>`;
+                playSound('win');
+            } else {
+                const lowestValue = results[0].value;
+                
+                if (callerValue > lowestValue) {
+                    winner = results[0];
+                    resultTitle = `${caller.name} Lost! ${winner.name} Wins! 🎉`;
+                    resultHTML += `<p style="margin-top: 20px; font-size: 1.2em;">${caller.name} called SHOW with ${callerValue} points, but ${winner.name} had ${lowestValue} points!</p>`;
+                    playSound('win');
+                } else if (callerValue === lowestValue && results[1] && callerValue === results[1].value) {
+                    winner = results.find(r => r.index !== callerIndex);
+                    resultTitle = `${caller.name} Lost! ${winner.name} Wins! 🎉`;
+                    resultHTML += `<p style="margin-top: 20px; font-size: 1.2em;">Tie at ${callerValue} points - ${caller.name} loses for calling SHOW!</p>`;
+                    playSound('win');
+                } else {
+                    winner = caller;
+                    resultTitle = `🎉 ${caller.name} Wins! 🎉`;
+                    resultHTML += `<p style="margin-top: 20px; font-size: 1.2em;">${caller.name} had the lowest score with ${callerValue} points!</p>`;
+                    playSound('win');
+                }
+            }
+            
+            document.getElementById('resultTitle').textContent = resultTitle;
+            document.getElementById('resultContent').innerHTML = resultHTML;
+            document.getElementById('resultModal').classList.add('active');
+        }
+
+        // ==================== UI HELPERS ====================
+        function updateButtons() {
+            const playBtn = document.getElementById('playBtn');
+            const drawBtn = document.getElementById('drawBtn');
+            const showBtn = document.getElementById('showBtn');
+            
+            const isBot = players[currentPlayerIndex].isBot;
+            
+            if (isBot) {
+                playBtn.disabled = true;
+                drawBtn.disabled = true;
+                showBtn.disabled = true;
+                return;
+            }
+            
+            if (hasDrawn) {
+                playBtn.disabled = false;
+                drawBtn.disabled = true;
+            } else {
+                playBtn.disabled = selectedCards.length === 0;
+                drawBtn.disabled = false;
+            }
+            
+            const completedRounds = Math.floor(totalTurns / players.length);
+            showBtn.disabled = completedRounds < 2;
+        }
+
+        function showMessage(text, type) {
+            const messageBox = document.getElementById('messageBox');
+            messageBox.textContent = text;
+            messageBox.className = `message-box ${type}`;
+            messageBox.style.display = 'block';
+            
+            setTimeout(() => {
+                messageBox.style.display = 'none';
+            }, 4000);
+        }
+
+        function showRules() {
+            document.getElementById('rulesModal').classList.add('active');
+            playSound('select');
+        }
+
+        function closeRules() {
+            document.getElementById('rulesModal').classList.remove('active');
+            playSound('select');
+        }
+
+        // Close modals on outside click
+        window.onclick = function(event) {
+            if (event.target.classList.contains('modal')) {
+                event.target.classList.remove('active');
+                playSound('select');
+            }
+        }
+
+        // ==================== INITIALIZE ====================
+        window.onload = init;
+    </script>
+</body>
+</html>
